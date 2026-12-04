@@ -418,7 +418,9 @@ else:
     tc.size = float(os.environ.get("GUITAR_HEAD_NAME_SIZE", "0.027"))
     tc.extrude = 0.0002
     name = link(bpy.data.objects.new("headstock name", tc))
-    name.location = (H0 + 0.121, -0.0255, face_z + 0.0004)
+    # where along the headstock (mm from where it leaves the nut) and how big: 121 mm at size 0.027 since 0.5.0
+    MARK_X = float(os.environ.get("GUITAR_HEAD_MARK_X", "121")) / 1000.0
+    name.location = (H0 + MARK_X, -0.0255 + math.tan(math.radians(-9.0)) * (MARK_X - 0.121), face_z + 0.0004)
     name.rotation_euler = (0, 0, math.radians(-9.0))
     name.data.materials.append(NEON_SOFT)
     mark = os.environ.get("GUITAR_HEAD_MARK", "inter")
@@ -428,6 +430,7 @@ else:
         # "pr7i" puts the PR7-I mark itself on the headstock, its 7 brighter as in the plugin's header.
         bpy.context.view_layer.update()
         width = name.dimensions.x
+        name_x, name_y = name.location.x, name.location.y
         bpy.data.objects.remove(name)
         BOWL = [[(0, 0), (.64, 0), (.8, .15), (.8, .45), (.64, .6), (.24, .6), (.24, 1), (0, 1)], [(.24, .2), (.56, .2), (.56, .4), (.24, .4)]]
         LET = {
@@ -468,7 +471,7 @@ else:
                         groups["seven" if (ch == "7" and mark == "pr7i") else "letters"].append([(px + x, py) for px, py in piece])
             x += w + GAP
         ang = math.radians(-9.0); ca, sa = math.cos(ang), math.sin(ang)
-        cx0, cy0 = H0 + 0.121, -0.0255
+        cx0, cy0 = name_x, name_y
         SEVEN = emission("mark seven", srgb("ff7a30"), 6.0)
         for key, polys in groups.items():
             if not polys:
