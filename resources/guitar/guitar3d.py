@@ -421,6 +421,69 @@ else:
     name.location = (H0 + 0.121, -0.0255, face_z + 0.0004)
     name.rotation_euler = (0, 0, math.radians(-9.0))
     name.data.materials.append(NEON_SOFT)
+    mark = os.environ.get("GUITAR_HEAD_MARK", "inter")
+    if mark != "inter":
+        # The plugin's own lettering (Logo.cpp: 1 unit tall, 0.24 stems, 0.2 bars, bevelled corners, leaning 0.3, two
+        # speed cuts across): "block" spells PARAGON in it (P and R the logo's; A, G, O, N from the same parts, our own),
+        # "pr7i" puts the PR7-I mark itself on the headstock, its 7 brighter as in the plugin's header.
+        bpy.context.view_layer.update()
+        width = name.dimensions.x
+        bpy.data.objects.remove(name)
+        BOWL = [[(0, 0), (.64, 0), (.8, .15), (.8, .45), (.64, .6), (.24, .6), (.24, 1), (0, 1)], [(.24, .2), (.56, .2), (.56, .4), (.24, .4)]]
+        LET = {
+            "P": (.8, BOWL),
+            "R": (.84, BOWL + [[(.4, .6), (.64, .6), (.84, 1), (.6, 1)]]),
+            "A": (.8, [[(0, 1), (0, .15), (.16, 0), (.64, 0), (.8, .15), (.8, 1), (.56, 1), (.56, .62), (.24, .62), (.24, 1)], [(.24, .2), (.56, .2), (.56, .42), (.24, .42)]]),
+            "G": (.8, [[(.16, 0), (.8, 0), (.8, .2), (.24, .2), (.24, .8), (.56, .8), (.56, .62), (.42, .62), (.42, .44), (.8, .44), (.8, .85), (.64, 1), (.16, 1), (0, .85), (0, .15)]]),
+            "O": (.8, [[(.16, 0), (.64, 0), (.8, .15), (.8, .85), (.64, 1), (.16, 1), (0, .85), (0, .15)], [(.24, .2), (.56, .2), (.56, .8), (.24, .8)]]),
+            "N": (.8, [[(0, 0), (.24, 0), (.56, .56), (.56, 0), (.8, 0), (.8, 1), (.56, 1), (.24, .44), (.24, 1), (0, 1)]]),
+            "7": (.8, [[(0, 0), (.8, 0), (.8, .2), (.44, 1), (.18, 1), (.5, .2), (0, .2)]]),
+            "-": (.4, [[(0, .42), (.4, .42), (.4, .6), (0, .6)]]),
+            "I": (.56, [[(0, 0), (.56, 0), (.56, .2), (.4, .2), (.4, .8), (.56, .8), (.56, 1), (0, 1), (0, .8), (.16, .8), (.16, .2), (0, .2)]]),
+        }
+        text = "PR7-I" if mark == "pr7i" else "PARAGON"
+        SLANT, GAP = 0.3, 0.1
+        units = sum(LET[c][0] for c in text) + GAP * (len(text) - 1) + SLANT
+        h = width * float(os.environ.get("GUITAR_HEAD_MARK_SCALE", "1.0")) / units
+        def clip(poly, keep):   # Sutherland-Hodgman against one horizontal half-plane: keep(y) -> (inside, y line)
+            out = []
+            for i in range(len(poly)):
+                p, q = poly[i - 1], poly[i]
+                ip, iq = keep[0](p[1]), keep[0](q[1])
+                if ip != iq:
+                    t = (keep[1] - p[1]) / (q[1] - p[1]); out.append((p[0] + t * (q[0] - p[0]), keep[1]))
+                if iq:
+                    out.append(q)
+            return out
+        CUTS = [(0.63, 0.68), (0.79, 0.83)]
+        bands = [(-1, CUTS[0][0]), (CUTS[0][1], CUTS[1][0]), (CUTS[1][1], 2)]
+        groups = {"letters": [], "seven": []}
+        x = 0.0
+        for ch in text:
+            w, polys = LET[ch]
+            for poly in polys:
+                for lo, hi in bands:
+                    piece = clip(clip(poly, (lambda y, lo=lo: y >= lo, lo)), (lambda y, hi=hi: y <= hi, hi))
+                    if len(piece) >= 3:
+                        groups["seven" if (ch == "7" and mark == "pr7i") else "letters"].append([(px + x, py) for px, py in piece])
+            x += w + GAP
+        ang = math.radians(-9.0); ca, sa = math.cos(ang), math.sin(ang)
+        cx0, cy0 = H0 + 0.121, -0.0255
+        SEVEN = emission("mark seven", srgb("ff7a30"), 6.0)
+        for key, polys in groups.items():
+            if not polys:
+                continue
+            cu = bpy.data.curves.new("headstock mark " + key, "CURVE"); cu.dimensions = "2D"; cu.fill_mode = "BOTH"; cu.extrude = 0.0002
+            for poly in polys:
+                sp = cu.splines.new("POLY"); sp.points.add(len(poly) - 1)
+                for i, (u, v) in enumerate(poly):
+                    # unit letters (y down) leaned, centred, scaled, then laid along the headstock as the name was
+                    lx = (u + SLANT * (1 - v) - units / 2) * h
+                    ly = (0.5 - v) * h
+                    sp.points[i].co = (cx0 + lx * ca - ly * sa, cy0 + lx * sa + ly * ca, 0, 1)
+                sp.use_cyclic_u = True
+            ob = link(bpy.data.objects.new("headstock mark " + key, cu)); ob.location.z = face_z + 0.0004
+            ob.data.materials.append(SEVEN if key == "seven" else NEON_SOFT)
 
 # ================================================================ pickups, bridge, controls
 def humbucker(name, X):
