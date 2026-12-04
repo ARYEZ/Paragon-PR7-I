@@ -415,15 +415,15 @@ else:
     tc.body = "PARAGON"
     tc.font = bpy.data.fonts.load(font_path)
     tc.align_x = "CENTER"; tc.align_y = "CENTER"
-    tc.size = float(os.environ.get("GUITAR_HEAD_NAME_SIZE", "0.027"))
+    tc.size = float(os.environ.get("GUITAR_HEAD_NAME_SIZE", "0.02"))
     tc.extrude = 0.0002
     name = link(bpy.data.objects.new("headstock name", tc))
     # where along the headstock (mm from where it leaves the nut) and how big: 121 mm at size 0.027 since 0.5.0
-    MARK_X = float(os.environ.get("GUITAR_HEAD_MARK_X", "121")) / 1000.0
+    MARK_X = float(os.environ.get("GUITAR_HEAD_MARK_X", "68")) / 1000.0
     name.location = (H0 + MARK_X, -0.0255 + math.tan(math.radians(-9.0)) * (MARK_X - 0.121), face_z + 0.0004)
     name.rotation_euler = (0, 0, math.radians(-9.0))
     name.data.materials.append(NEON_SOFT)
-    mark = os.environ.get("GUITAR_HEAD_MARK", "inter")
+    mark = os.environ.get("GUITAR_HEAD_MARK", "pr7i")
     if mark != "inter":
         # The plugin's own lettering (Logo.cpp: 1 unit tall, 0.24 stems, 0.2 bars, bevelled corners, leaning 0.3, two
         # speed cuts across): "block" spells PARAGON in it (P and R the logo's; A, G, O, N from the same parts, our own),
@@ -447,7 +447,7 @@ else:
         text = "PR7-I" if mark == "pr7i" else "PARAGON"
         SLANT, GAP = 0.3, 0.1
         units = sum(LET[c][0] for c in text) + GAP * (len(text) - 1) + SLANT
-        h = width * float(os.environ.get("GUITAR_HEAD_MARK_SCALE", "1.0")) / units
+        h = width * float(os.environ.get("GUITAR_HEAD_MARK_SCALE", "0.8")) / units
         def clip(poly, keep):   # Sutherland-Hodgman against one horizontal half-plane: keep(y) -> (inside, y line)
             out = []
             for i in range(len(poly)):
@@ -487,7 +487,7 @@ else:
                 sp.use_cyclic_u = True
             ob = link(bpy.data.objects.new("headstock mark " + key, cu)); ob.location.z = face_z + 0.0004
             ob.data.materials.append(SEVEN if key == "seven" else NEON_SOFT)
-        flair = int(os.environ.get("GUITAR_HEAD_FLAIR", "0"))
+        flair = int(os.environ.get("GUITAR_HEAD_FLAIR", "2"))
         def place(u, v):   # mark-local units (u along, v down, unleaned) to the headstock's face
             lx = (u - units / 2) * h; ly = (0.5 - v) * h
             return (cx0 + lx * ca - ly * sa, cy0 + lx * sa + ly * ca)
@@ -524,9 +524,9 @@ else:
         if flair >= 2:
             # a small caption under the swoosh's thick end, in the plugin's font
             cap = bpy.data.curves.new("headstock caption", "FONT")
-            cap.body = os.environ.get("GUITAR_HEAD_CAPTION", "SEVEN STRING")
+            cap.body = os.environ.get("GUITAR_HEAD_CAPTION", "PARAGON")
             cap.font = bpy.data.fonts.load(font_path)
-            cap.align_x = "RIGHT"; cap.align_y = "CENTER"; cap.size = h * 0.32; cap.extrude = 0.0001
+            cap.align_x = "RIGHT"; cap.align_y = "CENTER"; cap.size = h * 0.36; cap.extrude = 0.0001
             co = link(bpy.data.objects.new("headstock caption", cap))
             cx_, cy_ = place(units + 0.3, 1.62)
             co.location = (cx_, cy_, face_z + 0.0004); co.rotation_euler = (0, 0, ang)

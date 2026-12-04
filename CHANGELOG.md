@@ -2,6 +2,15 @@
 
 Each version's notes appear on its GitHub Release page.
 
+## 0.8.1
+
+- **The headstock wears the PR7-I logo.** The plain PARAGON lettering, mostly cut off at the window's edge, is
+  replaced by the PR7-I mark in the plugin's own slanted lettering, with its two speed cuts and a bright orange 7
+  (as in the header), moved toward the nut so all of it shows. Under it a tapered neon swoosh sweeps toward the
+  tip with PARAGON in small letters beneath, and a thin neon pinstripe runs along the headstock's lower edge.
+  Nothing else in the picture moved: the frets, notes and string names are where they were. Nothing about the
+  sound changed.
+
 ## 0.8.0
 
 - **The guitar at 75%, with half the headstock showing.** The guitar is drawn a little smaller and moved left, so

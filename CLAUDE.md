@@ -107,6 +107,15 @@ This repository starts as a copy of **Paragon PR7-D** (the drum instrument, repo
   1300, fret 24 ~266. PARAGON is cut at the window's edge (the owner saw it so in the mock-up). The string names follow the
   nut (`fretX (0) + 25`, was a fixed 1585). **PR7-A doesn't follow** (headless, nothing to show past its nut; its own
   85% / 1560 defaults and geometry): the two plugins' frets no longer line up. Snapshots checked (notes on the new frets).
+- **0.8.1, the PR7-I mark on the headstock** (the owner: the Inter PARAGON "very plain"; mock-ups of PARAGON in Inter, PARAGON in
+  the logo's lettering and the PR7-I mark: "go with 3"; then "add some of the similar kind of flair ... with the accent lines",
+  after a maker's headstock photo; "3a and have the caption say Paragon"): `guitar3d.py`'s defaults `GUITAR_HEAD_MARK` pr7i
+  (Logo.cpp's letters as polygons, the speed cuts clipped out, leaned 0.3; "block" spells PARAGON in them, "inter" the old
+  font), `GUITAR_HEAD_MARK_X` 68 mm (was 121: past the window at 75%), `GUITAR_HEAD_NAME_SIZE` 0.02 x `GUITAR_HEAD_MARK_SCALE`
+  0.8 (the mark sized to the Inter name's width, then scaled), the 7 `ff8a3a` glowing 12, `GUITAR_HEAD_FLAIR` 2 (our own
+  accents: a neon pinstripe 3.2 mm inside the treble edge, a tapered swoosh under the mark, the caption `GUITAR_HEAD_CAPTION`
+  PARAGON in the plugin's font); the geometry unchanged (checked). When PR7-A / PR7-N take this script: PR7-A is headless
+  (none of it renders); PR7-N's mark text would need its own letters.
 - **0.4.0 engine / processor:** `FretSettings::capo / span`, `handSpan (mode, span)`, `followHand (..., span, capo)` (capo's fret = open); `Settings::capo, handSpan, handResetSeconds, mono, attack`; `PickMode::economy` (crossing to the next string the way the pick moves keeps the stroke); MONO (newest / highest source only, other held voices stopped); ATTACK (voice gain x (1 + 1.5 x attack x vel/127) decaying, tau 10 ms: not a pick-noise sample); `getNowPlaying` (atomics). `guitar/PolyWindow.*`: every event delayed by the window (latency reported via AsyncUpdater), note-ons within it pulled to the first one's sample, keyswitches first, never past an earlier note-off of the same key. BITE: RBJ peak 400 Hz Q 0.9 -6 dB and 3 kHz shelf +6 dB at full. PERFORMANCE is not a parameter: `applyPerformance` sets fretMode / mono / handSpan / handPosition, `currentPerformance` shows the match or Custom. Parameters hint 4: `capo`, `handSpan` (choices Auto, 2..8), `handReset`, `mono`, `polyWindow`, `bite`, `attack`; `pickModeNames` + Economy. Tests: GuitarTests (capo / span fretting, mono, economy, attack, hand reset, capo played, now playing, poly window), PluginTests (the page's controls, capo drag, performance, **the page's pixels all in the family's hues** (the palette test 0.3.0 asked for), BITE levels, latency, old presets).
 
 ## Rules (from the owner and the family's CLAUDE.md files)
