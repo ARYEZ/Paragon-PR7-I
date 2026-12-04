@@ -472,7 +472,7 @@ else:
             x += w + GAP
         ang = math.radians(-9.0); ca, sa = math.cos(ang), math.sin(ang)
         cx0, cy0 = name_x, name_y
-        SEVEN = emission("mark seven", srgb("ff7a30"), 6.0)
+        SEVEN = emission("mark seven", srgb(os.environ.get("GUITAR_HEAD_SEVEN", "ff8a3a")), float(os.environ.get("GUITAR_HEAD_SEVEN_GLOW", "12")))
         for key, polys in groups.items():
             if not polys:
                 continue
@@ -487,6 +487,50 @@ else:
                 sp.use_cyclic_u = True
             ob = link(bpy.data.objects.new("headstock mark " + key, cu)); ob.location.z = face_z + 0.0004
             ob.data.materials.append(SEVEN if key == "seven" else NEON_SOFT)
+        flair = int(os.environ.get("GUITAR_HEAD_FLAIR", "0"))
+        def place(u, v):   # mark-local units (u along, v down, unleaned) to the headstock's face
+            lx = (u - units / 2) * h; ly = (0.5 - v) * h
+            return (cx0 + lx * ca - ly * sa, cy0 + lx * sa + ly * ca)
+        if flair >= 1:
+            # our own accents (inspired by the stripes some makers run round a headstock's logo): a thin neon pinstripe
+            # inset along the treble edge from near the nut toward the tip, and a tapered swoosh under the mark that
+            # sweeps on toward the tip
+            tip = max(hv, key=lambda q: q[0])
+            def below(q):
+                t = (q[0] - H0) / (tip[0] - H0)
+                return q[1] < t * tip[1] - 0.004
+            edge_pts = sorted([q for q in hv if H0 + 0.014 < q[0] < tip[0] - 0.012 and below(q)], key=lambda q: q[0])
+            inset = float(os.environ.get("GUITAR_HEAD_STRIPE_INSET_MM", "3.2")) / 1000.0
+            if len(edge_pts) > 3:
+                tube("headstock pinstripe", [(q[0], q[1] + inset, face_z + 0.0003) for q in edge_pts], 0.00045, NEON_SOFT)
+            blade = []
+            n = 40
+            u0, u1 = -0.2, units + 1.6
+            top = []; bot = []
+            for i in range(n + 1):
+                t = i / n
+                u = u0 + (u1 - u0) * t
+                v = 1.22 + 0.10 * t * t           # drops a little toward the tip
+                w = 0.17 * (t ** 0.55) * (1 - t) ** 0.9 / 0.42
+                top.append(place(u, v)); bot.append(place(u, v + w))
+            poly = top + bot[::-1]
+            cu = bpy.data.curves.new("headstock swoosh", "CURVE"); cu.dimensions = "2D"; cu.fill_mode = "BOTH"; cu.extrude = 0.0002
+            sp = cu.splines.new("POLY"); sp.points.add(len(poly) - 1)
+            for i, (a_, b_) in enumerate(poly):
+                sp.points[i].co = (a_, b_, 0, 1)
+            sp.use_cyclic_u = True
+            ob = link(bpy.data.objects.new("headstock swoosh", cu)); ob.location.z = face_z + 0.0004
+            ob.data.materials.append(NEON_SOFT)
+        if flair >= 2:
+            # a small caption under the swoosh's thick end, in the plugin's font
+            cap = bpy.data.curves.new("headstock caption", "FONT")
+            cap.body = os.environ.get("GUITAR_HEAD_CAPTION", "SEVEN STRING")
+            cap.font = bpy.data.fonts.load(font_path)
+            cap.align_x = "RIGHT"; cap.align_y = "CENTER"; cap.size = h * 0.32; cap.extrude = 0.0001
+            co = link(bpy.data.objects.new("headstock caption", cap))
+            cx_, cy_ = place(units + 0.3, 1.62)
+            co.location = (cx_, cy_, face_z + 0.0004); co.rotation_euler = (0, 0, ang)
+            co.data.materials.append(NEON_SOFT)
 
 # ================================================================ pickups, bridge, controls
 def humbucker(name, X):
