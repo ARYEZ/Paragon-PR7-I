@@ -549,9 +549,10 @@ void GuitarView::paintNeck (juce::Graphics& g)
     }
     for (int s = 0; s < guitar::numStrings; ++s)
     {
-        // (just past the nut, by the window's right edge: 0.6.3's full-size guitar, as 0.4's)
-        const auto x = 1585.0f;
-        const auto y = stringY (s, 1584.0f);
+        // (just past the nut: 0.6.3 put them at x 1585, by the window's edge where the nut then was; 0.8.0's 75% guitar
+        // has its nut at x 1300 with half the headstock beyond it, so they follow the nut, 25 px past it, as before)
+        const auto x = fretX (0) + 25.0f;
+        const auto y = stringY (s, x - 1.0f);
         text (g, juce::String (guitar::playerNumber (s)) + guitar::stringName (s), { x - 13.0f, y - 7.0f, 26.0f, 14.0f },
               Fretboard::stringColour (s).withAlpha (forced == s ? 1.0f : 0.8f), 9.0f, true, juce::Justification::centred);
     }

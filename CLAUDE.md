@@ -101,6 +101,12 @@ This repository starts as a copy of **Paragon PR7-D** (the drum instrument, repo
   "<list> - guide.wav" / "<list> - cue sheet.csv"; ~1.4 GB, ~5 s. Hidden test `"[player-guides]"`
   (`PARAGON_GUIDES=<folder>`) writes them. Builds now need `libcurl4-openssl-dev` (0.7.8's update checks): reconfigure
   after installing it.
+- **0.8.0, 75% with half the headstock** (the owner: "show me the PR7-I at 75% ... would we now see some of the headstock";
+  mock-ups at 75% with the nut at x 1560 (none), 1300 (about half) and 1070 (all of it; fret 24 at the window's edge),
+  "I like option 3"): `guitar3d.py`'s defaults `GUITAR_ZOOM` 0.75, `GUITAR_NUT_X` 1300 (neck y 550); the geometry: nut x
+  1300, fret 24 ~266. PARAGON is cut at the window's edge (the owner saw it so in the mock-up). The string names follow the
+  nut (`fretX (0) + 25`, was a fixed 1585). **PR7-A doesn't follow** (headless, nothing to show past its nut; its own
+  85% / 1560 defaults and geometry): the two plugins' frets no longer line up. Snapshots checked (notes on the new frets).
 - **0.4.0 engine / processor:** `FretSettings::capo / span`, `handSpan (mode, span)`, `followHand (..., span, capo)` (capo's fret = open); `Settings::capo, handSpan, handResetSeconds, mono, attack`; `PickMode::economy` (crossing to the next string the way the pick moves keeps the stroke); MONO (newest / highest source only, other held voices stopped); ATTACK (voice gain x (1 + 1.5 x attack x vel/127) decaying, tau 10 ms: not a pick-noise sample); `getNowPlaying` (atomics). `guitar/PolyWindow.*`: every event delayed by the window (latency reported via AsyncUpdater), note-ons within it pulled to the first one's sample, keyswitches first, never past an earlier note-off of the same key. BITE: RBJ peak 400 Hz Q 0.9 -6 dB and 3 kHz shelf +6 dB at full. PERFORMANCE is not a parameter: `applyPerformance` sets fretMode / mono / handSpan / handPosition, `currentPerformance` shows the match or Custom. Parameters hint 4: `capo`, `handSpan` (choices Auto, 2..8), `handReset`, `mono`, `polyWindow`, `bite`, `attack`; `pickModeNames` + Economy. Tests: GuitarTests (capo / span fretting, mono, economy, attack, hand reset, capo played, now playing, poly window), PluginTests (the page's controls, capo drag, performance, **the page's pixels all in the family's hues** (the palette test 0.3.0 asked for), BITE levels, latency, old presets).
 
 ## Rules (from the owner and the family's CLAUDE.md files)

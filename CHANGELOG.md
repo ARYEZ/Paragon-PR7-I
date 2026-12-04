@@ -2,6 +2,13 @@
 
 Each version's notes appear on its GitHub Release page.
 
+## 0.8.0
+
+- **The guitar at 75%, with half the headstock showing.** The guitar is drawn a little smaller and moved left, so
+  the neck ends at the nut with the start of the headstock beyond it: the tuners, the strings fanning out to their
+  posts and the first letters of PARAGON. More of the body's curves show too. All 24 frets still fit, notes light up
+  on the new frets, and the string names stay just past the nut. Nothing about the sound changed.
+
 ## 0.7.9
 
 For recording the lists on a real guitar, with a guitarist instead of a sample library:

@@ -556,8 +556,10 @@ cam_data.ortho_scale = WIDTH / 2000.0 * (1576 / WIDTH) if WIDTH else 0.788    # 
 # defaults 1 / 1560 / 550 again (0.5.0-0.6.2's smaller guitar: GUITAR_ZOOM=0.67 GUITAR_NUT_X=1090 GUITAR_NECK_Y=670).
 # 0.7.2: 85% at the owner's ask, the same camera as PR7-A 0.4.2, so the two plugins' frets and notes line up exactly
 # (the nut stays at x 1560; 0.6.3-0.7.1's full size: GUITAR_ZOOM=1).
-ZOOM = float(os.environ.get("GUITAR_ZOOM", "0.85"))
-VIEW_NUT_X = float(os.environ.get("GUITAR_NUT_X", "1560"))
+# PR7-I 0.8.0: 75% with the nut at x 1300, so about half the headstock (posts, tuners, the start of PARAGON) shows (the
+# owner chose it from mock-ups of 75% at nut x 1560 / 1300 / 1070). PR7-A keeps its own defaults (headless, 85%, 1560).
+ZOOM = float(os.environ.get("GUITAR_ZOOM", "0.75"))
+VIEW_NUT_X = float(os.environ.get("GUITAR_NUT_X", "1300"))
 VIEW_NECK_Y = float(os.environ.get("GUITAR_NECK_Y", str(NECK_Y_1X)))
 VIEW_PX_PER_M = PX_PER_M * ZOOM
 cam_data.ortho_scale = WIDTH_1X / VIEW_PX_PER_M
