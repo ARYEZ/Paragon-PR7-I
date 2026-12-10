@@ -63,13 +63,19 @@ jobs:
         run: |
           # The download can come down broken (PR7-A 0.3.3's Windows job, November 2026: an incomplete zip, so pluginval
           # never ran): retry it, checking the zip each time.
+          # GitHub's Windows machine stopped having unzip (December 2026: "unzip: command not found", the Windows
+          # job failed before pluginval ran): use it where it's there (Linux: it keeps pluginval's run permission),
+          # else Python's zipfile.
+          PY=$(command -v python || command -v python3)
+          ziptest() { if command -v unzip > /dev/null; then unzip -tq "$1" > /dev/null; else "$PY" -m zipfile -t "$1" > /dev/null; fi; }
+          zipout() { if command -v unzip > /dev/null; then unzip -q "$1"; else "$PY" -m zipfile -e "$1" .; fi; }
           for try in 1 2 3 4 5; do
             curl -sSL --retry 3 -o pluginval.zip \
               "https://github.com/Tracktion/pluginval/releases/download/${PLUGINVAL_VERSION}/${{ matrix.pluginval_zip }}" \
-              && unzip -tq pluginval.zip > /dev/null && break
+              && ziptest pluginval.zip && break
             echo "pluginval download broken, try $((try + 1)) of 5"; sleep $((try * 5))
           done
-          unzip -q pluginval.zip
+          zipout pluginval.zip
           PLUGIN="build/ParagonX1_artefacts/Release/VST3/Paragon PR7-I.vst3"
           RUN="${{ matrix.pluginval_bin }} --strictness-level 10 --validate-in-process --validate"
           if [ "$RUNNER_OS" = "Linux" ]; then
