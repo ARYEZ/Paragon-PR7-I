@@ -148,7 +148,7 @@ outline = ndi.binary_dilation(guitar ^ ndi.binary_erosion(guitar, iterations=1),
 outline &= ndi.binary_dilation(floor, iterations=int(round(2 * SC)))
 
 def strings(img):
-    # all seven strings drawn bold from the geometry (nut to bridge), inked either side, a light core: the played
+    # every string drawn bold from the geometry (nut to bridge), inked either side, a light core: the played
     # ones light up on top of these in the plugin
     geo = json.load(open(os.path.join(os.path.dirname(HERE), "guitar-geometry.json")))
     s = W / geo["width"]
@@ -158,7 +158,7 @@ def strings(img):
         (bx, by), (nx, ny) = st["bridge"], st["nut"]
         pts = [(bx * s, by * s), (nx * s, ny * s)]
         w = (3.4 - n * 0.17) * SC
-        c = tuple(int(x * 255) for x in grad(np.array([n / 6.0]))[0])
+        c = tuple(int(x * 255) for x in grad(np.array([n / max(1, len(geo["strings"]) - 1)]))[0])
         d8.line(pts, fill=(8, 4, 6), width=int(round(w + 1.6 * SC)))
         d8.line(pts, fill=c, width=int(round(w)))
         d8.line(pts, fill=tuple(min(255, x + 120) for x in c), width=max(1, int(round(w * 0.4))))

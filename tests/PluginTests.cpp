@@ -962,14 +962,14 @@ TEST_CASE ("0.9.0: ART STYLE TRON or COMIC and a BACKGROUND picture of your own,
         auto lines = 0;
         auto wasBright = false;
         const auto y0 = juce::roundToInt ((page.noteCentre (0, 14).y + GuitarView::top) * 2.0f) - 14;
-        const auto y1 = juce::roundToInt ((page.noteCentre (6, 14).y + GuitarView::top) * 2.0f) + 14;
+        const auto y1 = juce::roundToInt ((page.noteCentre (guitar::numStrings - 1, 14).y + GuitarView::top) * 2.0f) + 14;
         for (int y = y0; y <= y1; ++y)
         {
             const auto bright = comic.getPixelAt (x, y).getBrightness() > 0.55f;
             lines += bright && ! wasBright ? 1 : 0;
             wasBright = bright;
         }
-        CHECK (lines == 7);
+        CHECK (lines == guitar::numStrings);
     }
 
     // SETTINGS > ART STYLE: TRON and COMIC lit as chosen, GRID lit, YOUR PICTURE off until a picture is chosen.

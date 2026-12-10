@@ -26,8 +26,8 @@ metal(mats["pole pieces"], GOLD, 0.15)
 metal(mats["fret glow"], GOLD, 0.15, 0.9)
 if "mark seven" in mats:
     metal(mats["mark seven"], GOLD, 0.15, 1.5)
-for i in range(7):
-    b = mats["string %d" % i].node_tree.nodes.get("Principled BSDF")
+for m in [m for m in mats if m.name.startswith("string ")]:   # (a guitar's seven, a bass's five)
+    b = m.node_tree.nodes.get("Principled BSDF")
     if b:
         setin(b, ("Emission Strength",), 1.4)
 for o in bpy.data.objects:
