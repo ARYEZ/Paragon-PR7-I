@@ -3,6 +3,7 @@
 
 #include "Parameters.h"
 #include "guitar/Tuning.h"
+#include "ui/ArtStyle.h"
 #include "ui/Finish.h"
 #include "ui/ParagonLookAndFeel.h"
 #include "ui/UpdatePanel.h"
@@ -74,6 +75,34 @@ SettingsPage::SettingsPage (ParagonX1AudioProcessor& p, UpdatePanel& updates)
 
     for (auto* component : std::initializer_list<juce::Component*> { &openFolder, &obsidian, &aurora })
         addAndMakeVisible (component);
+
+    // ART STYLE (0.9.0).
+    tronStyle.setTooltip ("TRON: the glowing guitar on its red grid");
+    comicStyle.setTooltip ("COMIC: the guitar painted as a poster's (copper metal, the accent stripes, every string drawn bold), on the grid drawn in comic ink");
+    gridBackground.setTooltip ("The style's own grid behind the guitar");
+    choosePicture.setTooltip ("Choose a picture of yours (JPG or PNG) to put behind the guitar. It's shown as it is, its colours untouched, "
+                              "scaled to fill the window (16:9, such as 3200 x 1800, fits exactly). A copy is kept, so the original can move");
+    tronStyle.onClick = [] { ArtStyle::setStyle (ArtStyle::Style::tron); };
+    comicStyle.onClick = [] { ArtStyle::setStyle (ArtStyle::Style::comic); };
+    gridBackground.onClick = [] { ArtStyle::setBackground (ArtStyle::Background::grid); };
+    pictureBackground.onClick = [] { ArtStyle::setBackground (ArtStyle::Background::picture); };
+    choosePicture.onClick = [this]
+    {
+        pictureChooser = std::make_unique<juce::FileChooser> ("Choose a background picture",
+                                                              juce::File::getSpecialLocation (juce::File::userPicturesDirectory), "*.jpg;*.jpeg;*.png");
+        pictureChooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
+                                     [this] (const juce::FileChooser& c)
+                                     {
+                                         const auto file = c.getResult();
+                                         if (file.existsAsFile() && ! ArtStyle::choosePicture (file))
+                                             juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::WarningIcon, "Paragon PR7-I",
+                                                                                     "That file couldn't be read as a picture. Choose a JPG or PNG.", {}, this);
+                                     });
+    };
+    ArtStyle::changes().addChangeListener (this);
+    for (auto* component : std::initializer_list<juce::Component*> { &tronStyle, &comicStyle, &gridBackground, &pictureBackground, &choosePicture })
+        addAndMakeVisible (component);
+    showArt();
     processor.rigBroadcaster.addChangeListener (this);
 
     // MIDI LINKS.
@@ -172,6 +201,22 @@ SettingsPage::~SettingsPage()
     stopTimer();
     processor.rigBroadcaster.removeChangeListener (this);
     Finish::changes().removeChangeListener (this);
+    ArtStyle::changes().removeChangeListener (this);
+}
+
+void SettingsPage::showArt()
+{
+    // What's chosen is lit like the primary buttons; YOUR PICTURE only once there's a picture.
+    styleButton (tronStyle, ArtStyle::getStyle() == ArtStyle::Style::tron);
+    styleButton (comicStyle, ArtStyle::getStyle() == ArtStyle::Style::comic);
+    styleButton (gridBackground, ! ArtStyle::showsPicture());
+    styleButton (pictureBackground, ArtStyle::showsPicture());
+    styleButton (choosePicture, false);
+    const auto picture = ArtStyle::getPictureFile();
+    pictureBackground.setEnabled (picture != juce::File());
+    pictureBackground.setTooltip (picture != juce::File() ? "Your picture behind the guitar: " + picture.getFileName()
+                                                          : juce::String ("Choose a picture first (CHOOSE PICTURE...)"));
+    repaint();
 }
 
 void SettingsPage::showFinish()
@@ -223,6 +268,10 @@ void SettingsPage::paint (juce::Graphics& g)
     section (finishArea, "FINISH",
              "The rack's colour: OBSIDIAN (pearl black) or AURORA (pearl white), both with black keys and knobs in neon pink-to-orange rings. "
              "Saved on this computer, so every Paragon PR7-I you open uses it.");
+    section (artArea, "ART STYLE",
+             "The GUITAR page's look: TRON (the glowing guitar on its red grid) or COMIC (the guitar painted as a poster's, on the grid "
+             "drawn in comic ink). Behind it: the style's own GRID, or a picture of yours, shown as it is. Saved on this computer, "
+             "so every Paragon PR7-I you open uses it.");
     section (rigsArea, "PRESETS", "Your presets are files in this folder, so you can back them up or share them:\n"
                                   + processor.getRigLibrary().getFolder().getFullPathName());
     section (midiArea, "MIDI LINKS", shownLinks.isEmpty()
@@ -246,7 +295,9 @@ void SettingsPage::resized()
     finishArea = keysArea.removeFromBottom (170);
     keysArea.removeFromBottom (12);
     area.removeFromLeft (12);
-    rigsArea = area.removeFromTop (170);
+    rigsArea = area.removeFromTop (150);
+    area.removeFromTop (12);
+    artArea = area.removeFromTop (150);
     area.removeFromTop (12);
     aboutArea = area.removeFromBottom (196);
     area.removeFromBottom (12);
@@ -266,7 +317,13 @@ void SettingsPage::resized()
     for (size_t i = 0; i < linkRows.size(); ++i)
         linkRows[i]->setBounds (0, (int) i * 26, linkList.getWidth(), 24);
 
-    openFolder.setBounds (rigsArea.reduced (24, 18).withTrimmedTop (98).removeFromTop (32).withWidth (220));
+    openFolder.setBounds (rigsArea.reduced (24, 18).withTrimmedTop (82).removeFromTop (32).withWidth (220));
+    auto artButtons = artArea.reduced (24, 18).withTrimmedTop (82).removeFromTop (32);
+    for (auto* button : { &tronStyle, &comicStyle, &gridBackground, &pictureBackground, &choosePicture })
+    {
+        button->setBounds (artButtons.removeFromLeft (button == &choosePicture ? 170 : button == &pictureBackground ? 130 : 96));
+        artButtons.removeFromLeft (button == &comicStyle ? 32 : 8);   // a wider gap between the style and the background
+    }
     auto finishButtons = finishArea.reduced (24, 18).withTrimmedTop (98).removeFromTop (32);
     const auto buttonWidth = juce::jmin (150, (finishButtons.getWidth() - 12) / 2);
     obsidian.setBounds (finishButtons.removeFromLeft (buttonWidth));

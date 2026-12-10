@@ -14,6 +14,8 @@
 //                                    palm-muted D5 (rings) and an open high E (a dot)
 //   PARAGON_SNAPSHOT_RENDERS=mute    RENDERS on PALM MUTE
 //   PARAGON_SNAPSHOT_FINISH=aurora   the AURORA finish (also =neon or =white); otherwise OBSIDIAN, the default
+//   PARAGON_SNAPSHOT_ART=comic       ART STYLE COMIC (0.9.0); otherwise TRON, the default
+//   PARAGON_SNAPSHOT_BACKGROUND=<picture>   that JPG / PNG behind the guitar (0.9.0)
 //   PARAGON_SNAPSHOT_PROGRESS=1      the progress box: a render import 62% done, with CANCEL
 //   PARAGON_SNAPSHOT_UPDATE=ready    CHECK FOR UPDATES' panel (0.7.8): ready (made-up notes), pending (installs on close),
 //                                    installed (UPDATED TO), lit (only the key and the SETTINGS tab's dot)
@@ -22,6 +24,7 @@
 
 #include "PluginEditor.h"
 #include "PluginProcessor.h"
+#include "ui/ArtStyle.h"
 #include "ui/Finish.h"
 
 using namespace guitar;
@@ -118,6 +121,10 @@ TEST_CASE ("Render the editor to a PNG", "[.][snapshot]")
         // Not saved as the preference.
         const auto f = env ("PARAGON_SNAPSHOT_FINISH");
         Finish::set (f == "aurora" || f == "neon" || f == "white" ? Finish::Type::aurora : Finish::Type::obsidian, false);
+        ArtStyle::setStyle (env ("PARAGON_SNAPSHOT_ART") == "comic" ? ArtStyle::Style::comic : ArtStyle::Style::tron, false);
+        ArtStyle::setBackground (ArtStyle::Background::grid, false);
+        if (const auto picture = env ("PARAGON_SNAPSHOT_BACKGROUND"); picture.isNotEmpty())
+            ArtStyle::choosePicture (juce::File (picture), false);
     }
     std::unique_ptr<juce::AudioProcessorEditor> editor (processor.createEditor());
     auto* view = dynamic_cast<MainView*> (editor->getChildComponent (0));

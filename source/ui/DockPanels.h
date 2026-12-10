@@ -39,6 +39,9 @@ public:
     // CHECK FOR UPDATES (0.7.8), in ABOUT: the key (lit when a newer version is ready) and the daily check's switch.
     juce::TextButton& getCheckUpdatesKey() noexcept { return checkUpdatesKey; }
     juce::ToggleButton& getAutoUpdatesToggle() noexcept { return autoUpdates; }
+
+    // ART STYLE (0.9.0), for tests: TRON, COMIC, GRID, YOUR PICTURE, CHOOSE PICTURE...
+    juce::TextButton& getArtButton (int i) { juce::TextButton* b[] { &tronStyle, &comicStyle, &gridBackground, &pictureBackground, &choosePicture }; return *b[i]; }
     void refreshUpdates();   // the key's text and light, the switch from the settings file
 
 private:
@@ -62,12 +65,17 @@ private:
     ParagonX1AudioProcessor& processor;
     juce::TextButton openFolder { "OPEN PRESETS FOLDER" };
     juce::TextButton obsidian { "OBSIDIAN" }, aurora { "AURORA" };   // FINISH (0.7.0)
-    juce::Rectangle<int> keysArea, finishArea, rigsArea, aboutArea;
+    juce::Rectangle<int> keysArea, finishArea, rigsArea, aboutArea, artArea;
     void showFinish();
+    // ART STYLE (0.9.0): the GUITAR page's look and what's behind the guitar.
+    juce::TextButton tronStyle { "TRON" }, comicStyle { "COMIC" }, gridBackground { "GRID" }, pictureBackground { "YOUR PICTURE" },
+                     choosePicture { "CHOOSE PICTURE..." };
+    void showArt();
+    std::unique_ptr<juce::FileChooser> pictureChooser;
     ParamControl namesChoice;
     UpdatePanel& updatePanel;
     juce::TextButton checkUpdatesKey { "CHECK FOR UPDATES" };
     juce::ToggleButton autoUpdates { "CHECK ONCE A DAY WHEN PR7-I OPENS" };
 
-    void changeListenerCallback (juce::ChangeBroadcaster*) override { showFinish(); }
+    void changeListenerCallback (juce::ChangeBroadcaster*) override { showFinish(); showArt(); }
 };

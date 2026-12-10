@@ -15,7 +15,8 @@
 //   - the hand's reach (a lit window and a bracket: HAND 1-4 AUTO), the capo (drag it from the nut along the neck;
 //     double-click it off), a forced string.
 class GuitarView final : public juce::Component,
-                         private juce::Timer
+                         private juce::Timer,
+                         private juce::ChangeListener
 {
 public:
     explicit GuitarView (ParagonX1AudioProcessor&);
@@ -42,7 +43,7 @@ public:
     juce::String getNowPlayingText() const { return rack.getScreen().line1 + "\n" + rack.getScreen().line2; }   // the rack's screen
     GuitarRack& getRack() noexcept { return rack; }
     juce::TextButton& getRackButton() noexcept { return rackButton; }   // 0.6.3: HIDE RACK / SHOW RACK
-    static juce::Image picture();                  // the guitar, its colours kept in the family's range
+    static juce::Image picture();                  // the guitar as SETTINGS' ART STYLE and BACKGROUND say (0.9.0)
 
     // A small box showing a parameter's value (CAPO, HAND SPAN...): drag up or down to change it, click an on/off
     // one, double-click for the default.
@@ -50,6 +51,7 @@ public:
 
 private:
     void timerCallback() override { refresh(); }
+    void changeListenerCallback (juce::ChangeBroadcaster*) override { repaint(); }
     void paintNeck (juce::Graphics&);
     void showRackPage();   // the rack's page's controls shown, the other's hidden
     void showRack (bool shown);   // 0.6.3

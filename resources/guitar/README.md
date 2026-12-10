@@ -49,3 +49,23 @@ with a red grid. Built into the plugin as `guitar.jpg` (`process_guitar.py`: the
    `guitar-geometry.json` stays the same.
 - **0.7.2, 85%:** `GUITAR_ZOOM` defaults to 0.85 (the same camera as PR7-A 0.4.2, so both plugins' fret maps are
   identical); the RG's knob and switch are left out unless `GUITAR_CONTROLS=1` (at 85% the switch's tip showed).
+
+## ART STYLE (0.9.0): COMIC, and each guitar alone for a background picture
+
+`art/`: the COMIC style's pictures and the guitar layers laid over a picture of the person's own, made from the same
+scene and camera (so `guitar-geometry.json` is unchanged: checked to 0.005 px). Rendered with Blender 5 (the `bpy`
+module from PyPI works: `pip install bpy`), which has no compositor of the old kind, so these runs write every render
+pass to a multilayer EXR and `art/finish.py` does the rest in numpy (needs numpy, scipy, pillow, OpenEXR):
+
+1. `GUITAR_LAYERS=1 GUITAR_STYLE=comic python guitar3d.py -- comic.exr 48 3200 1800` (`art/comic_dress.py`: metal in
+   copper-orange `e8903c`, a glossy-only warm key and a pink rim, light-linked to the guitar so the floor stays black),
+   then `python art/finish.py comic comic.exr art/`: `comic.jpg` (the guitar treated as a painted poster's, the accent
+   stripes, the seven strings drawn bold from the geometry, the grid redrawn in ink with halftone dots, a hard drop
+   shadow, an ink outline, a vignette) and `comic-layer.jpg` / `.png` (the guitar alone: colour, and its mask with a
+   soft shadow).
+2. `GUITAR_LAYERS=1 GUITAR_FLOOR=0 python guitar3d.py -- tron-layer.exr 48 3200 1800`, then
+   `python art/finish.py tron-layer tron-layer.exr art/`: `tron-layer.jpg` / `.png` (the Tron guitar alone, its neon's
+   glow drawn in, the lacquer as dark as `guitar.jpg`'s).
+
+Each about 3 minutes on 4 cores. `guitar.jpg` (TRON's own picture) is untouched: it still comes from Blender 4.0's
+compositor (step above). `source/ui/ArtStyle.cpp` puts them together.

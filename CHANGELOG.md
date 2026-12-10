@@ -2,6 +2,22 @@
 
 Each version's notes appear on its GitHub Release page.
 
+## 0.9.0
+
+- **ART STYLE: a second look for the GUITAR page.** SETTINGS has a new ART STYLE section. **TRON** is the glowing
+  guitar on its red grid, exactly as before (the default). **COMIC** is the same guitar painted like a poster:
+  copper-orange metal binding, frets and hardware, two accent stripes across the body in the family's pink-to-orange
+  gradient, all seven strings drawn bold in their colours, a black ink outline, and the grid redrawn in comic ink with
+  halftone dots and a hard drop shadow.
+- **BACKGROUND: your own picture behind the guitar.** CHOOSE PICTURE... takes any JPG or PNG and puts it behind the
+  guitar in either style. It's shown as it is, with its colours untouched, scaled to fill the window and cut at the
+  edges that don't fit (a 16:9 picture, such as 3200 x 1800, fits exactly). PR7-I keeps its own copy, so the original
+  can be moved or deleted. GRID switches back to the style's own grid; YOUR PICTURE switches to the picture again.
+- The choices are saved on this computer, like FINISH, so every PR7-I you open uses them. They aren't part of a
+  project or a preset.
+- The frets and strings are in the same place in every look, so notes, the hand window and the capo line up whatever
+  you choose. Nothing about the sound changed.
+
 ## 0.8.3
 
 - **The header shows the PR7-I mark alone**, at the left where the word PARAGON was: PARAGON is off every family app's header (the owner's choice). The plug-in's name (how DAWs find it) and the pedal's badge are unchanged.

@@ -5,7 +5,7 @@ cmake_minimum_required(VERSION 3.24)
 set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Minimum macOS version")
 set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "macOS architectures")
 
-project(ParagonX1 VERSION 0.8.3 LANGUAGES C CXX)
+project(ParagonX1 VERSION 0.9.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -41,7 +41,12 @@ juce_add_binary_data(ParagonX1GuitarPicture
     HEADER_NAME GuitarPicture.h
     NAMESPACE   GuitarPicture
     SOURCES     resources/guitar/guitar.jpg
-                resources/guitar/guitar-geometry.json)
+                resources/guitar/guitar-geometry.json
+                resources/guitar/art/comic.jpg          # (0.9.0) ART STYLE: COMIC, and each style's guitar alone
+                resources/guitar/art/comic-layer.jpg    # over a background picture of your own (colour + mask)
+                resources/guitar/art/comic-layer.png
+                resources/guitar/art/tron-layer.jpg
+                resources/guitar/art/tron-layer.png)
 
 juce_add_binary_data(ParagonX1Fonts
     HEADER_NAME ParagonFonts.h
@@ -89,7 +94,8 @@ target_sources(ParagonX1
         source/ui/LedDisplay.cpp
         source/ui/MainView.cpp
         source/ui/ParagonLookAndFeel.cpp
-        source/ui/Finish.cpp)
+        source/ui/Finish.cpp
+        source/ui/ArtStyle.cpp)
 
 target_include_directories(ParagonX1 PUBLIC source)
 

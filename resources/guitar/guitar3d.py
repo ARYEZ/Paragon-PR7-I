@@ -695,19 +695,50 @@ scene.render.resolution_y = HEIGHT
 enum = [v.identifier for v in scene.view_settings.bl_rna.properties["view_transform"].enum_items]
 scene.view_settings.view_transform = "Filmic" if "Filmic" in enum else "Standard"
 scene.cycles.seed = 7
-scene.use_nodes = True
-tree = scene.node_tree
-tree.nodes.clear()
-layers = tree.nodes.new("CompositorNodeRLayers")
-glare = tree.nodes.new("CompositorNodeGlare")
-glare.glare_type = "FOG_GLOW"
-glare.quality = "HIGH"
-glare.threshold = 0.9
-glare.size = 8
-glare.mix = -0.35
-comp = tree.nodes.new("CompositorNodeComposite")
-tree.links.new(layers.outputs["Image"], glare.inputs["Image"])
-tree.links.new(glare.outputs["Image"], comp.inputs["Image"])
+# ART STYLE (PR7-I 0.9.0): GUITAR_STYLE=comic dresses the same guitar for the COMIC style (art/comic_dress.py: metal
+# binding, frets and hardware, a poster's key and rim light); the camera, strings and frets don't move, so the geometry
+# stays the same. GUITAR_LAYERS=1 writes every render pass to a multilayer EXR instead (no compositor: Blender 5 has
+# none in this form) for art/finish.py, which makes the pictures; GUITAR_FLOOR=0 leaves the floor out (a see-through
+# guitar, laid over a background in the plugin).
+HERE = os.path.dirname(os.path.abspath(__file__))
+STYLE = os.environ.get("GUITAR_STYLE", "tron")
+FLOOR_SHOWN = os.environ.get("GUITAR_FLOOR", "1") != "0"
+if STYLE == "comic":
+    exec(open(os.path.join(HERE, "art", "comic_dress.py")).read())
+if os.environ.get("GUITAR_LAYERS") == "1":
+    if not FLOOR_SHOWN:
+        for o in bpy.data.objects:
+            if o.active_material and o.active_material.name == FLOOR.name:
+                o.hide_render = True
+        scene.render.film_transparent = True
+    vl = scene.view_layers[0]
+    for p in ("use_pass_diffuse_color", "use_pass_diffuse_direct", "use_pass_glossy_direct", "use_pass_glossy_color",
+              "use_pass_emit", "use_pass_normal", "use_pass_z", "use_pass_object_index", "use_pass_material_index"):
+        setattr(vl, p, True)
+    for i, o in enumerate(bpy.data.objects):
+        o.pass_index = i + 1
+    for i, m in enumerate(bpy.data.materials):
+        m.pass_index = i + 1
+    scene.render.image_settings.media_type = "MULTI_LAYER_IMAGE"
+    scene.render.image_settings.file_format = "OPEN_EXR_MULTILAYER"
+    scene.render.image_settings.color_depth = "32"
+    scene.view_settings.view_transform = "Standard"
+    with open(os.path.splitext(OUT)[0] + "-materials.json", "w") as f:   # which material index is which, for finish.py
+        json.dump({str(m.pass_index): m.name for m in bpy.data.materials}, f)
+else:
+    scene.use_nodes = True
+    tree = scene.node_tree
+    tree.nodes.clear()
+    layers = tree.nodes.new("CompositorNodeRLayers")
+    glare = tree.nodes.new("CompositorNodeGlare")
+    glare.glare_type = "FOG_GLOW"
+    glare.quality = "HIGH"
+    glare.threshold = 0.9
+    glare.size = 8
+    glare.mix = -0.35
+    comp = tree.nodes.new("CompositorNodeComposite")
+    tree.links.new(layers.outputs["Image"], glare.inputs["Image"])
+    tree.links.new(glare.outputs["Image"], comp.inputs["Image"])
 
 # where the strings, frets and nut land in the picture, for the code that lights the notes on top
 if GEOMETRY:

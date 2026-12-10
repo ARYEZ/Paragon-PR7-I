@@ -1,6 +1,7 @@
 #include "GuitarView.h"
 
 #include "NoteNames.h"
+#include "ui/ArtStyle.h"
 #include "ui/Finish.h"
 #include "ui/Fretboard.h"
 #include "ui/LedDisplay.h"
@@ -45,23 +46,6 @@ namespace
         return g;
     }
 
-    // The family's colours only (PR7-D's KitView): any hue outside 318 to 42 degrees (through red) turned to the
-    // nearer end, as JPEG moves a few colours a few degrees.
-    void familyHues (juce::Image& image)
-    {
-        juce::Image::BitmapData data (image, juce::Image::BitmapData::readWrite);
-        for (int y = 0; y < data.height; ++y)
-            for (int x = 0; x < data.width; ++x)
-            {
-                const auto c = data.getPixelColour (x, y);
-                const auto hue = c.getHue() * 360.0f;
-                if (c.getSaturation() <= 0.0f || hue <= 42.0f || hue >= 318.0f)
-                    continue;
-                const auto to = hue < 180.0f ? 40.0f : 320.0f;
-                data.setPixelColour (x, y, c.withHue (to / 360.0f));
-            }
-    }
-
     void glow (juce::Graphics& g, const juce::Path& path, juce::Colour colour, float width, float alpha = 1.0f)
     {
         for (const auto [w, a] : { std::pair { 3.6f, 0.12f }, std::pair { 1.9f, 0.35f }, std::pair { 1.0f, 1.0f } })
@@ -98,17 +82,7 @@ namespace
 //==============================================================================
 juce::Image GuitarView::picture()
 {
-    static const juce::Image image = []
-    {
-        auto loaded = juce::ImageFileFormat::loadFrom (GuitarPicture::guitar_jpg, GuitarPicture::guitar_jpgSize);
-        if (loaded.isValid())
-        {
-            loaded = loaded.convertedToFormat (juce::Image::RGB);
-            familyHues (loaded);
-        }
-        return loaded;
-    }();
-    return image;
+    return ArtStyle::picture();   // (0.9.0) the ART STYLE and BACKGROUND chosen in SETTINGS
 }
 
 //==============================================================================
@@ -314,9 +288,13 @@ GuitarView::GuitarView (ParagonX1AudioProcessor& p)
     setMouseCursor (juce::MouseCursor::NormalCursor);
     refresh();
     startTimerHz (30);
+    ArtStyle::changes().addChangeListener (this);   // (0.9.0) a new look chosen in SETTINGS
 }
 
-GuitarView::~GuitarView() = default;
+GuitarView::~GuitarView()
+{
+    ArtStyle::changes().removeChangeListener (this);
+}
 
 void GuitarView::resized()
 {

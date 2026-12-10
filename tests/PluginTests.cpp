@@ -6,6 +6,7 @@
 #include "Parameters.h"
 #include "PluginEditor.h"
 #include "PluginProcessor.h"
+#include "ui/ArtStyle.h"
 #include "ui/Finish.h"
 #include "ui/ParagonLookAndFeel.h"
 #include "ui/PedalBody.h"
@@ -886,6 +887,144 @@ TEST_CASE ("0.7.0: OBSIDIAN and AURORA; SETTINGS offers only those two; the rack
     CHECK (Finish::get() == Finish::Type::obsidian);
     CHECK (toneLabelColour() == Finish::ink());
     CHECK (std::abs (faceBrightness() - dark) < 0.01);
+}
+
+TEST_CASE ("0.9.0: ART STYLE TRON or COMIC and a BACKGROUND picture of your own, shown as it is; the notes line up in each", "[ui]")
+{
+    // (Nothing here is remembered: the settings file is left alone.)
+    ArtStyle::setStyle (ArtStyle::Style::tron, false);
+    ArtStyle::setBackground (ArtStyle::Background::grid, false);
+    CHECK ((int) ArtStyle::Style::tron == 0);    // saved by number
+    CHECK ((int) ArtStyle::Style::comic == 1);
+
+    Plugin t;
+    std::unique_ptr<juce::AudioProcessorEditor> editor (t.p.createEditor());
+    editor->setSize (1600, 900);
+    auto* view = dynamic_cast<MainView*> (editor->getChildComponent (0));
+    REQUIRE (view != nullptr);
+    auto& page = view->getGuitarView();
+    auto& settings = view->getSettingsPage();
+
+    const auto familyOnly = [] (const juce::Image& image)
+    {
+        auto coloured = 0, outside = 0;
+        for (int y = 0; y < image.getHeight(); y += 3)
+            for (int x = 0; x < image.getWidth(); x += 3)
+            {
+                const auto c = image.getPixelAt (x, y);
+                if (c.getSaturation() < 0.25f || c.getBrightness() < 0.15f)
+                    continue;
+                ++coloured;
+                const auto hue = c.getHue() * 360.0f;
+                if (hue > 44.0f && hue < 316.0f)
+                    ++outside;
+            }
+        INFO (outside << " of " << coloured);
+        CHECK (coloured > 1000);
+        return outside * 2000 <= coloured;
+    };
+    // How different two pictures are: the mean of every channel's difference over a grid of points (0..1).
+    const auto difference = [] (const juce::Image& a, const juce::Image& b)
+    {
+        double sum = 0.0;
+        int n = 0;
+        for (int y = 0; y < a.getHeight(); y += 7)
+            for (int x = 0; x < a.getWidth(); x += 7)
+            {
+                const auto p = a.getPixelAt (x, y), q = b.getPixelAt (x, y);
+                sum += std::abs (p.getFloatRed() - q.getFloatRed()) + std::abs (p.getFloatGreen() - q.getFloatGreen())
+                     + std::abs (p.getFloatBlue() - q.getFloatBlue());
+                n += 3;
+            }
+        return sum / n;
+    };
+
+    // TRON, the default: the picture every version before 0.9.0 drew, at twice the canvas.
+    const auto tron = GuitarView::picture();
+    REQUIRE (tron.isValid());
+    CHECK (tron.getWidth() == 3200);
+    CHECK (tron.getHeight() == 1800);
+    const auto noteBefore = page.noteCentre (3, 7);
+
+    // COMIC: another picture, the same size, the family's colours only, the GUITAR page repainted with it.
+    ArtStyle::setStyle (ArtStyle::Style::comic, false);
+    const auto comic = GuitarView::picture();
+    REQUIRE (comic.isValid());
+    CHECK (comic.getBounds() == tron.getBounds());
+    CHECK (difference (tron, comic) > 0.03);
+    CHECK (familyOnly (comic));
+    CHECK (familyOnly (page.createComponentSnapshot (page.getLocalBounds(), true, 1.0f)));
+    CHECK (page.noteCentre (3, 7) == noteBefore);   // one geometry: the frets don't move
+    // The comic strings are drawn bold on the picture: in the 14th fret's space (no inlay there), across the neck, the
+    // seven strings show as seven bright lines (dark between them).
+    {
+        const auto x = juce::roundToInt ((page.fretX (13) + page.fretX (14)) * 0.5f * 2.0f);
+        auto lines = 0;
+        auto wasBright = false;
+        const auto y0 = juce::roundToInt ((page.noteCentre (0, 14).y + GuitarView::top) * 2.0f) - 14;
+        const auto y1 = juce::roundToInt ((page.noteCentre (6, 14).y + GuitarView::top) * 2.0f) + 14;
+        for (int y = y0; y <= y1; ++y)
+        {
+            const auto bright = comic.getPixelAt (x, y).getBrightness() > 0.55f;
+            lines += bright && ! wasBright ? 1 : 0;
+            wasBright = bright;
+        }
+        CHECK (lines == 7);
+    }
+
+    // SETTINGS > ART STYLE: TRON and COMIC lit as chosen, GRID lit, YOUR PICTURE off until a picture is chosen.
+    const auto lit = [] (juce::TextButton& b) { return b.findColour (juce::TextButton::textColourOffId) == ParagonColours::accent; };
+    CHECK (settings.getArtButton (0).getButtonText() == "TRON");
+    CHECK (! lit (settings.getArtButton (0)));
+    CHECK (lit (settings.getArtButton (1)));
+    CHECK (lit (settings.getArtButton (2)));
+
+    // A file that isn't a picture: refused, nothing changes.
+    const auto folder = juce::File::createTempFile ("pr7i-art");
+    folder.createDirectory();
+    const auto notPicture = folder.getChildFile ("notes.png");
+    notPicture.replaceWithText ("not a picture");
+    CHECK (! ArtStyle::choosePicture (notPicture, false));
+    CHECK (! ArtStyle::showsPicture());
+
+    // A picture of your own: deep blue (outside the family's colours, kept as it is), 2:1 so it's cut at the sides.
+    // Behind the guitar it's blue where nothing covers it, the guitar is on top, the page is repainted with it.
+    juce::Image blue (juce::Image::RGB, 1200, 600, true);
+    blue.clear (blue.getBounds(), juce::Colour (0xff1840c8));
+    const auto pictureFile = folder.getChildFile ("sky.png");
+    {
+        juce::FileOutputStream out (pictureFile);
+        REQUIRE (juce::PNGImageFormat().writeImageToStream (blue, out));
+    }
+    REQUIRE (ArtStyle::choosePicture (pictureFile, false));
+    CHECK (ArtStyle::showsPicture());
+    CHECK (ArtStyle::getPictureFile() == pictureFile);
+    CHECK (settings.getArtButton (3).isEnabled());
+    CHECK (lit (settings.getArtButton (3)));
+    CHECK (! lit (settings.getArtButton (2)));
+    for (auto style : { ArtStyle::Style::comic, ArtStyle::Style::tron })
+    {
+        ArtStyle::setStyle (style, false);
+        const auto withPicture = GuitarView::picture();
+        REQUIRE (withPicture.getBounds() == tron.getBounds());
+        const auto corner = withPicture.getPixelAt (3100, 100);   // top right: sky, far from the guitar
+        CHECK (corner.getBlue() > 190);
+        CHECK (corner.getRed() < 40);
+        const auto board = juce::Point<float> ((page.fretX (5) + page.fretX (6)) * 0.5f,
+                                               (page.noteCentre (3, 6).y + page.noteCentre (4, 6).y) * 0.5f + GuitarView::top) * 2.0f;
+        const auto neck = withPicture.getPixelAt (juce::roundToInt (board.x), juce::roundToInt (board.y));
+        INFO ("neck " << neck.toDisplayString (false));
+        CHECK (neck.getBlue() < 80);   // the guitar's neck over it, between two strings
+        const auto shot = page.createComponentSnapshot (page.getLocalBounds(), true, 1.0f);
+        CHECK (shot.getPixelAt (900, 780).getBlue() > 150);   // under the neck, below the rack
+    }
+
+    // GRID again: the style's own picture, exactly as before.
+    ArtStyle::setBackground (ArtStyle::Background::grid, false);
+    CHECK (! ArtStyle::showsPicture());
+    ArtStyle::setStyle (ArtStyle::Style::tron, false);
+    CHECK (difference (GuitarView::picture(), tron) < 0.001);
+    folder.deleteRecursively();
 }
 
 TEST_CASE ("AURORA's pearl is 10% less bright; OBSIDIAN is unchanged", "[ui]")
